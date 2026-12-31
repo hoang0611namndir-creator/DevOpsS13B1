@@ -1,0 +1,45 @@
+services:
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: node-exporter
+    restart: unless-stopped
+    # Dùng chung PID namespace với Host
+    pid: host
+    volumes:
+      # Gắn thông tin của máy chủ thật vào container, chỉ đọc (ro)
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro,rslave
+    command:
+      # Bảo Node Exporter đọc từ các thư mục vừa gắn, thay vì của container
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
+      # Bỏ qua các mount point ảo. "$$" là cách viết ký tự "$" trong Compose
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|run|var/lib/docker/.+)($$|/)'
+    # KHÔNG dùng "ports": chỉ container cùng mạng nội bộ mới gọi được cổng 9100
+    expose:
+      - "9100"
+    networks:
+      - monitoring
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: prometheus
+    restart: unless-stopped
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      # Chỉ mở trên chính VPS, không mở ra Internet
+      - "127.0.0.1:9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - monitoring
+
+networks:
+  monitoring:
+
+volumes:
+  prometheus-data:

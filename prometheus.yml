@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  # Ứng dụng Spring Boot (Bài 1, Bài 2)
+  - job_name: 'backend'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['host.docker.internal:8080']
+
+  # Sức khỏe của máy chủ (CPU, RAM, ổ cứng)
+  - job_name: 'node'
+    # Không cần metrics_path: Node Exporter dùng đúng mặc định /metrics
+    static_configs:
+      # Tên service trong docker-compose.yml, không phải localhost
+      - targets: ['node-exporter:9100']
